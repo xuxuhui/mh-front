@@ -25,6 +25,11 @@ const ignoreMsgs = [
   '无效的刷新令牌', // 刷新令牌被删除时，不用提示
   '刷新令牌已过期' // 使用刷新令牌，刷新获取新的访问令牌时，结果因为过期失败，此时需要忽略。否则，会导致继续 401，无法跳转到登出界面
 ]
+// 错误码/文案友好提示
+const friendlyMsgMap: Record<string, string> = {
+  combo_duplicate: '组合已存在，请修改名称或排序',
+  combo_sort_conflict: '组合排序冲突，请调整排序'
+}
 // 是否显示重新登录
 export const isRelogin = { show: false }
 // Axios 无感知刷新令牌，参考 https://www.dashingdog.cn/article/11 与 https://segmentfault.com/a/1190000020210980 实现
@@ -147,7 +152,8 @@ service.interceptors.response.use(
     }
     const code = data.code || result_code
     // 获取错误信息
-    const msg = data.msg || errorCode[code] || errorCode['default']
+    const rawMsg = data.msg || errorCode[code] || errorCode['default']
+    const msg = friendlyMsgMap[rawMsg] || rawMsg
     if (ignoreMsgs.indexOf(msg) !== -1) {
       // 如果是忽略的错误码，直接返回 msg 异常
       return Promise.reject(msg)

@@ -1,5 +1,5 @@
 import { ElSubMenu, ElMenuItem } from 'element-plus'
-import { hasOneShowingChild } from '../helper'
+import { hasOneShowingChild, isMenuVisible } from '../helper'
 import { isUrl } from '@/utils/is'
 import { useRenderMenuTitle } from './useRenderMenuTitle'
 import { pathResolve } from '@/utils/routerHelper'
@@ -11,7 +11,7 @@ export const useRenderMenuItem = () =>
   {
     const renderMenuItem = (routers: AppRouteRecordRaw[], parentPath = '/') => {
       return routers
-        .filter((v) => !v.meta?.hidden)
+        .filter((v) => isMenuVisible(v))
         .map((v) => {
           const meta = v.meta ?? {}
           const { oneShowingChild, onlyOneChild } = hasOneShowingChild(v.children, v)

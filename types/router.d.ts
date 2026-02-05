@@ -48,6 +48,8 @@ declare module 'vue-router' {
     noTagsView?: boolean
     followAuth?: string
     canTo?: boolean
+    /** 限定可见菜单的用户名/昵称（转小写比对） */
+    onlyUsers?: string[]
   }
 }
 
