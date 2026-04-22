@@ -10,6 +10,7 @@ interface UserVO {
   id: number
   avatar: string
   nickname: string
+  username?: string
   deptId: number
 }
 
@@ -30,6 +31,7 @@ export const useUserStore = defineStore('admin-user', {
       id: 0,
       avatar: '',
       nickname: '',
+      username: '',
       deptId: 0
     }
   }),
@@ -63,9 +65,9 @@ export const useUserStore = defineStore('admin-user', {
         } catch (error) {}
       }
       this.permissions = new Set(userInfo.permissions || []) // 兜底为 [] https://t.zsxq.com/xCJew
-      this.roles = userInfo.roles
-      this.user = userInfo.user
-      this.isSetUser = true
+    this.roles = userInfo.roles
+    this.user = userInfo.user
+    this.isSetUser = true
       wsCache.set(CACHE_KEY.USER, userInfo)
       wsCache.set(CACHE_KEY.ROLE_ROUTERS, userInfo.menus)
     },
@@ -91,16 +93,17 @@ export const useUserStore = defineStore('admin-user', {
     },
     resetState() {
       this.permissions = new Set<string>()
-      this.roles = []
-      this.isSetUser = false
-      this.user = {
-        id: 0,
-        avatar: '',
-        nickname: '',
-        deptId: 0
-      }
+    this.roles = []
+    this.isSetUser = false
+    this.user = {
+      id: 0,
+      avatar: '',
+      nickname: '',
+      username: '',
+      deptId: 0
     }
   }
+}
 })
 
 export const useUserStoreWithOut = () => {

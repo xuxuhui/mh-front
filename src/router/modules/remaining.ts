@@ -177,36 +177,89 @@ const remainingRouter: AppRouteRecordRaw[] = [
   {
     path: '/hc-helper',
     component: Layout,
-    redirect: '/hc-helper/hc',
-    name: 'HcHelper',
+    name: 'HcHelperFallback',
     meta: {
-      title: '合宠助手',
-      icon: 'ep:magic-stick',
-      alwaysShow: true
+      hidden: true
     },
     children: [
       {
-        path: 'combo-groups',
-        component: () => import('@/views/hc/combo-group/index.vue'),
-        name: 'HcComboGroups',
+        path: 'hc',
+        component: () => import('@/views/hc/index.vue'),
+        name: 'HcMasterFallback',
         meta: {
-          title: '组合分类管理',
-          icon: 'ep:collection',
-          noCache: false,
-          affix: false,
-          canTo: true
+          hidden: true,
+          canTo: true,
+          title: '合宠达人'
         }
       },
       {
-        path: 'hc',
-        component: () => import('@/views/hc/index.vue'),
-        name: 'HcMaster',
+        path: 'combo-groups',
+        component: () => import('@/views/hc/combo-group/index.vue'),
+        name: 'HcComboGroupsFallback',
         meta: {
-          title: '合宠达人',
-          icon: 'ep:coin',
-          noCache: false,
-          affix: false,
-          canTo: true
+          hidden: true,
+          canTo: true,
+          title: '组合分类管理'
+        }
+      }
+    ]
+  },
+  {
+    path: '/cbg',
+    component: Layout,
+    name: 'CbgFallback',
+    meta: {
+      hidden: true
+    },
+    children: [
+      {
+        path: 'inventory',
+        component: () => import('@/views/cbg/inventory/index.vue'),
+        name: 'CbgInventoryFallback',
+        meta: {
+          hidden: true,
+          canTo: true,
+          title: '销售管理'
+        }
+      },
+      {
+        path: 'inventory-pool',
+        component: () => import('@/views/cbg/inventory-pool/index.vue'),
+        name: 'CbgInventoryPoolFallback',
+        meta: {
+          hidden: true,
+          canTo: true,
+          title: '库存池'
+        }
+      },
+      {
+        path: 'accounts',
+        component: () => import('@/views/cbg/accounts/index.vue'),
+        name: 'CbgAccountsFallback',
+        meta: {
+          hidden: true,
+          canTo: true,
+          title: '账号区管理'
+        }
+      },
+      {
+        path: 'sales-board',
+        component: () => import('@/views/cbg/sales-board/index.vue'),
+        name: 'CbgSalesBoardFallback',
+        meta: {
+          hidden: true,
+          canTo: true,
+          title: '现金流看板'
+        }
+      },
+      {
+        path: 'recharge',
+        component: () => import('@/views/cbg/recharge/index.vue'),
+        name: 'CbgRechargeFallback',
+        meta: {
+          hidden: true,
+          canTo: true,
+          title: '充值记录'
         }
       }
     ]
@@ -224,80 +277,6 @@ const remainingRouter: AppRouteRecordRaw[] = [
     meta: {
       hidden: true
     }
-  },
-  {
-    path: '/cbg',
-    component: Layout,
-    redirect: '/cbg/inventory',
-    name: 'Cbg',
-    meta: {
-      title: '藏宝阁胚子助手',
-      icon: 'ep:box',
-      alwaysShow: true
-    },
-    children: [
-      {
-        path: 'accounts',
-        component: () => import('@/views/cbg/accounts/index.vue'),
-        name: 'CbgAccounts',
-        meta: {
-          title: '账号区管理',
-          icon: 'ep:box',
-          canTo: true
-        }
-      },
-      {
-        path: 'inventory-pool',
-        component: () => import('@/views/cbg/inventory-pool/index.vue'),
-        name: 'CbgInventoryPool',
-        meta: {
-          title: '库存池',
-          icon: 'ep:box',
-          canTo: true
-        }
-      },
-      {
-        path: 'inventory',
-        component: () => import('@/views/cbg/inventory/index.vue'),
-        name: 'CbgInventory',
-        meta: {
-          title: '销售管理',
-          icon: 'ep:box',
-          canTo: true
-        }
-      },
-      {
-        path: 'pricing-view',
-        component: () => import('@/views/cbg/pricing-view/index.vue'),
-        name: 'CbgPricingView',
-        meta: {
-          title: '定价辅助视图',
-          icon: 'ep:discount',
-          canTo: true,
-          onlyUsers: ['damon']
-        }
-      },
-      {
-        path: 'sales-board',
-        component: () => import('@/views/cbg/sales-board/index.vue'),
-        name: 'CbgSalesBoard',
-        meta: {
-          title: '现金流看板',
-          icon: 'ep:data-analysis',
-          canTo: true
-        }
-      },
-      {
-        path: 'recharge',
-        component: () => import('@/views/cbg/recharge/index.vue'),
-        name: 'CbgRecharge',
-        meta: {
-          title: '充值记录',
-          icon: 'ep:wallet',
-          canTo: true
-        }
-      }
-    ]
   },
   {
     path: '/sso',

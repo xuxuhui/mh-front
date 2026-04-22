@@ -7,6 +7,7 @@
       <Transition appear enter-active-class="animate__animated animate__bounceInRight">
         <div class="w-full max-w-500px">
           <LoginForm class="h-auto p-20px lt-xl:(rounded-3xl light:bg-white)" />
+          <RegisterForm class="h-auto p-20px lt-xl:(rounded-3xl light:bg-white)" />
         </div>
       </Transition>
     </div>
@@ -14,7 +15,7 @@
 </template>
 <script lang="ts" setup>
 import { useDesign } from '@/hooks/web/useDesign'
-import { LoginForm } from './components'
+import { LoginForm, RegisterForm } from './components'
 
 defineOptions({ name: 'Login' })
 

@@ -19,6 +19,7 @@ export interface Pet {
 export interface Combo {
   comboId: number
   sort: number
+  gear: ComboGear
   name: string
   mainPetId: number
   mainPetName: string
@@ -89,6 +90,89 @@ export interface DailyProfit {
   totalCost: number
   totalValue: number
   recordCount: number
+}
+
+export type DailyRhythm = 'COLD' | 'HIGH_FREQUENCY' | 'CYCLIC' | 'SPIKE'
+export type ComboGear = 'LOW' | 'MID' | 'HIGH'
+export type StrategyGear = 'LOW' | 'MID' | 'HIGH'
+export type StrategyPhase = 'PREPARE' | 'SMALL_PUSH' | 'BIG_PUSH'
+export type StrategyState =
+  | 'BASE'
+  | 'PROBE'
+  | 'HOT_PROBE'
+  | 'SPRINT'
+  | 'HARD_SPRINT'
+  | 'COOL_DOWN'
+  | 'PREPARE'
+  | 'TAIL_SPRINT'
+  | 'BLOCKED'
+export type StrategyWindowType =
+  | 'NONE'
+  | 'COOL_DOWN'
+  | 'COLD_PROBE'
+  | 'PROBE'
+  | 'SPRINT'
+  | 'HARD_SPRINT'
+  | 'EARLY'
+  | 'PRIMARY'
+  | 'ADAPTIVE'
+  | 'TAIL'
+  | 'AVOID'
+
+export type StrategyActionType = 'PLAY' | 'PHASE' | 'WARN' | string
+
+export interface StrategyAction {
+  type: StrategyActionType
+  label: string
+  detail: string
+}
+
+export interface StrategyMeta {
+  rhythmWindow?: number
+  boomRatio?: number
+  skillBreakDelta?: number
+  [k: string]: any
+}
+
+export interface StrategyThresholdMeta {
+  coolDownHands?: number
+  coldThreshold?: number
+  probeEveryHands?: number
+  sprintWindow?: number
+  hardSprintHands?: number
+  hardSprintMaxHands?: number
+  brakeEmptyStreak?: number
+  sprintPassR?: number
+  hardSprintExtendR?: number
+  [k: string]: any
+}
+
+export interface AccountNewStrategy {
+  version?: string
+  state?: StrategyState
+  windowType?: StrategyWindowType
+  windowLeft?: number
+  coldStreak?: number
+  emptyStreak?: number
+  relativeStrength?: number
+  signals?: string[]
+  meta?: StrategyThresholdMeta
+}
+
+export interface AccountStrategy {
+  dailyRhythm: DailyRhythm
+  currentGear: StrategyGear
+  currentPhase: StrategyPhase
+  advice: string
+  actions?: StrategyAction[]
+  meta?: StrategyMeta
+  explain?: string
+  recordCount?: number
+  boomCount?: number
+  riskCount?: number
+  lastBoomIndex?: number | null
+  distanceToLastBoom?: number | null
+  newStrategy?: AccountNewStrategy | null
 }
 
 export interface PredictNext1 {
@@ -195,7 +279,7 @@ export const getPets = async (params?: { keyword?: string; enabled?: boolean; li
   return { items: (resp as any).items || [], total: (resp as any).total || 0 }
 }
 
-export const getCombos = async (params?: { limit?: number; offset?: number; groupId?: number | null }) => {
+export const getCombos = async (params?: { limit?: number; offset?: number; groupId?: number | null; gear?: ComboGear }) => {
   const resp = unwrap<{ items: Combo[]; total: number } | { list: Combo[]; total: number }>(
     await request.get({ url: '/hc/combos', params })
   )
@@ -203,10 +287,13 @@ export const getCombos = async (params?: { limit?: number; offset?: number; grou
   return resp
 }
 
-export const createCombo = async (data: Omit<Combo, 'comboId'>) =>
+type ComboCreateRequest = Omit<Combo, 'comboId'>
+type ComboUpdateRequest = Partial<Pick<Combo, 'gear'>> & Omit<Combo, 'comboId' | 'gear'>
+
+export const createCombo = async (data: ComboCreateRequest) =>
   unwrap<Combo>(await request.post({ url: '/hc/combos', data }))
 
-export const updateCombo = async (comboId: number, data: Omit<Combo, 'comboId'>) =>
+export const updateCombo = async (comboId: number, data: ComboUpdateRequest) =>
   unwrap<Combo>(await request.put({ url: `/hc/combos/${comboId}`, data }))
 
 export const getComboGroups = async () => unwrap<ComboGroup[]>(await request.get({ url: '/hc/combo-groups' }))
@@ -272,3 +359,12 @@ export const getAccountPredict = async (accountId: number, params?: { n?: number
 
 export const createRecord = async (accountId: number, data: RecordCreateRequest) =>
   unwrap<RecordCreateResponse>(await request.post({ url: `/hc/accounts/${accountId}/records`, data }))
+
+export const getAccountStrategy = async (accountId: number, params?: { date?: string }) =>
+  unwrap<AccountStrategy>(await request.get({ url: `/hc/accounts/${accountId}/strategy`, params }))
+
+export const getAccountStrategyV2 = async (accountId: number, params?: { date?: string }) =>
+  unwrap<AccountStrategy>(await request.get({ url: `/hc/accounts/${accountId}/strategy-v2`, params }))
+
+export const getAccountStrategyV3 = async (accountId: number, params?: { date?: string }) =>
+  unwrap<AccountStrategy>(await request.get({ url: `/hc/accounts/${accountId}/strategy-v3`, params }))

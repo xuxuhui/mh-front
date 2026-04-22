@@ -75,12 +75,37 @@
             </el-button>
           </el-button-group>
         </div>
+        <div class="hc-combo-tabs">
+          <el-button-group>
+            <el-button
+              :type="selectedComboGearTab === 'all' ? 'primary' : 'default'"
+              size="small"
+              @click="selectedComboGearTab = 'all'"
+            >
+              全部档位
+            </el-button>
+            <el-button
+              v-for="item in gearOptions"
+              :key="item.value"
+              :type="selectedComboGearTab === item.value ? 'primary' : 'default'"
+              size="small"
+              @click="selectedComboGearTab = item.value"
+            >
+              {{ item.label }}
+            </el-button>
+          </el-button-group>
+        </div>
       </div>
       <el-scrollbar height="200px" view-class="hc-combo-scroll">
         <div class="hc-combo-list">
           <el-card v-for="combo in filteredCombos" :key="combo.comboId" shadow="hover" class="hc-combo-card">
             <div class="hc-combo-card__head">
-              <el-tag type="primary" size="small">组合{{ combo.sort }}</el-tag>
+              <div class="hc-combo-tags">
+                <el-tag type="primary" size="small">组合{{ combo.sort }}</el-tag>
+                <el-tag v-if="combo.gear" :type="gearTagType(combo.gear)" size="small">
+                  {{ gearLabel(combo.gear) }}
+                </el-tag>
+              </div>
               <el-dropdown trigger="click">
                 <span class="el-dropdown-link">
                   <el-button text size="small" :icon="MoreFilled" />
@@ -139,135 +164,17 @@
       <div v-else class="hc-empty-tip">暂无记录</div>
     </ContentWrap>
 
-    <ContentWrap v-if="currentAccountId && isPredictAllowed">
-      <div class="hc-section-header">
-        <div class="hc-section-title">练妖预测</div>
-        <div class="hc-predict-toolbar">
-          <span class="hc-muted">未来 N 组</span>
-          <el-input-number
-            v-model="predictN"
-            size="small"
-            :min="1"
-            :max="30"
-            controls-position="right"
-            :disabled="predictLoading"
-          />
-          <el-button text size="small" :loading="predictLoading" @click="fetchPredict">
-            <Icon icon="ep:refresh" class="mr-4px" />
-            刷新
-          </el-button>
-        </div>
-      </div>
-      <div class="hc-predict-card">
-        <div v-if="predictError" class="hc-predict-alert">
-          <span>获取预测失败</span>
-          <el-button text type="primary" size="small" @click="fetchPredict">重试</el-button>
-        </div>
-        <el-skeleton v-if="predictInitialLoading" animated :rows="3" class="hc-predict-skeleton" />
-        <div v-else class="hc-predict-body">
-          <div class="hc-predict-grid">
-            <div class="hc-predict-block">
-              <div class="hc-predict-block__title">下一组</div>
-              <div class="hc-predict-metrics">
-                <div class="hc-predict-metric">
-                  <div class="hc-predict-value">{{ formatProbability(predictDisplay.next1.pMain) }}</div>
-                  <div class="hc-predict-label">下一组出主概率</div>
-                </div>
-                <div class="hc-predict-metric">
-                  <div class="hc-predict-value">{{ formatProbability(predictDisplay.next1.pSub) }}</div>
-                  <div class="hc-predict-label">下一组出副概率</div>
-                </div>
-                <div class="hc-predict-metric is-boom">
-                  <div class="hc-predict-value">{{ formatProbability(predictDisplay.next1.pBoom) }}</div>
-                  <div class="hc-predict-label">下一组爆点概率</div>
-                </div>
-                <div class="hc-predict-metric is-wild">
-                  <div class="hc-predict-value">{{ formatProbability(predictDisplay.next1.pWild) }}</div>
-                  <div class="hc-predict-label">野生概率（价值 0）</div>
-                </div>
-                <div class="hc-predict-metric is-other">
-                  <div class="hc-predict-value">{{ formatProbability(predictDisplay.next1.pOther) }}</div>
-                  <div class="hc-predict-label">出其他概率（价值 0）</div>
-                </div>
-              </div>
-            </div>
-            <div class="hc-predict-block">
-              <div class="hc-predict-block__title">未来 {{ predictDisplay.nextN.n }} 组</div>
-              <div class="hc-predict-metrics">
-                <div class="hc-predict-metric">
-                  <div class="hc-predict-value">{{ formatProbability(predictDisplay.nextN.pAtLeast1Main) }}</div>
-                  <div class="hc-predict-label">N 组内至少一次出主概率</div>
-                </div>
-                <div class="hc-predict-metric">
-                  <div class="hc-predict-value">{{ formatProbability(predictDisplay.nextN.pAtLeast1Boom) }}</div>
-                  <div class="hc-predict-label">N 组内至少一次爆点概率</div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="hc-predict-advice">
-            <div class="hc-predict-advice__label">建议</div>
-            <div class="hc-predict-advice__value">{{ predictDisplay.advice || '暂无建议' }}</div>
-            <div class="hc-predict-advice__hint">
-              规则：野生/其他≥20% 直接不冲刺；否则 爆点≥60% 冲刺，爆点≥35% 小冲刺，其他不冲刺。
-            </div>
-          </div>
-          <div class="hc-predict-metric" v-if="predictDisplay.metric.recordCount !== undefined">
-            <div class="hc-predict-metric__head">
-              <div class="hc-predict-block__title">今日预测表现</div>
-              <div class="hc-predict-metric__meta">
-                样本 {{ predictDisplay.metric.recordCount }}
-                <span v-if="predictDisplay.metric.recordCount > 0 && predictDisplay.metric.recordCount < METRIC_SAMPLE_LOW_THRESHOLD" class="hc-predict-metric__warn">
-                  样本少，误差不稳定
-                </span>
-              </div>
-            </div>
-            <div class="hc-predict-metric__grid">
-              <div class="hc-predict-metric__item">
-                <div class="hc-predict-metric__label">MAE 主</div>
-                <div class="hc-predict-metric__value">{{ formatMetric(predictDisplay.metric.maeMain) }}</div>
-              </div>
-              <div class="hc-predict-metric__item">
-                <div class="hc-predict-metric__label">MAE 爆点</div>
-                <div class="hc-predict-metric__value">{{ formatMetric(predictDisplay.metric.maeBoom) }}</div>
-              </div>
-              <div class="hc-predict-metric__item">
-                <div class="hc-predict-metric__label">MAE 其他</div>
-                <div class="hc-predict-metric__value">{{ formatMetric(predictDisplay.metric.maeOther) }}</div>
-              </div>
-              <div class="hc-predict-metric__item">
-                <div class="hc-predict-metric__label">MAE 野生</div>
-                <div class="hc-predict-metric__value">{{ formatMetric(predictDisplay.metric.maeWild) }}</div>
-              </div>
-              <div class="hc-predict-metric__item">
-                <div class="hc-predict-metric__label">命中 主</div>
-                <div class="hc-predict-metric__value">{{ formatProbability(predictDisplay.metric.hitRateMain) }}</div>
-              </div>
-              <div class="hc-predict-metric__item">
-                <div class="hc-predict-metric__label">命中 爆点</div>
-                <div class="hc-predict-metric__value">{{ formatProbability(predictDisplay.metric.hitRateBoom) }}</div>
-              </div>
-              <div class="hc-predict-metric__item">
-                <div class="hc-predict-metric__label">均值 主</div>
-                <div class="hc-predict-metric__value">{{ formatMetric(predictDisplay.metric.avgPMain, true) }}</div>
-              </div>
-              <div class="hc-predict-metric__item">
-                <div class="hc-predict-metric__label">均值 爆点</div>
-                <div class="hc-predict-metric__value">{{ formatMetric(predictDisplay.metric.avgPBoom, true) }}</div>
-              </div>
-              <div class="hc-predict-metric__item">
-                <div class="hc-predict-metric__label">均值 其他</div>
-                <div class="hc-predict-metric__value">{{ formatMetric(predictDisplay.metric.avgPOther, true) }}</div>
-              </div>
-              <div class="hc-predict-metric__item">
-                <div class="hc-predict-metric__label">均值 野生</div>
-                <div class="hc-predict-metric__value">{{ formatMetric(predictDisplay.metric.avgPWild, true) }}</div>
-              </div>
-            </div>
-          </div>
-          <div v-if="predictStatusText" class="hc-predict-tip">{{ predictStatusText }}</div>
-        </div>
-      </div>
+    <ContentWrap v-if="currentAccountId && isDamon">
+      <StrategyPanel
+        :account-id="currentAccountId"
+        :date="selectedDate"
+        :data="strategyData"
+        :loading="strategyLoading"
+        :error="!!strategyError"
+        :version="strategyVersion"
+        @update:date="handleStrategyDateChange"
+        @refresh="fetchStrategy"
+      />
     </ContentWrap>
 
     <ContentWrap v-if="isToday">
@@ -499,6 +406,13 @@
         <el-form-item label="名称">
           <el-input v-model="editComboForm.name" />
         </el-form-item>
+        <el-form-item label="档位">
+          <el-radio-group v-model="editComboForm.gear" size="small">
+            <el-radio-button v-for="item in gearOptions" :key="item.value" :label="item.value">
+              {{ item.label }}
+            </el-radio-button>
+          </el-radio-group>
+        </el-form-item>
         <el-form-item label="主宠">
           <el-select v-model="editComboForm.mainPetId" filterable>
             <el-option v-for="pet in pets" :key="pet.petId" :label="pet.name" :value="pet.petId" />
@@ -542,6 +456,13 @@
       <el-form label-width="80px">
         <el-form-item label="组合名称">
           <el-input v-model="saveComboName" />
+        </el-form-item>
+        <el-form-item label="档位">
+          <el-radio-group v-model="saveComboGear" size="small">
+            <el-radio-button v-for="item in gearOptions" :key="item.value" :label="item.value">
+              {{ item.label }}
+            </el-radio-button>
+          </el-radio-group>
         </el-form-item>
         <el-form-item label="分类">
           <el-select v-model="saveComboGroupId" clearable placeholder="未分类">
@@ -600,6 +521,7 @@ import dayjs from 'dayjs'
 import { Delete, Edit, MoreFilled } from '@element-plus/icons-vue'
 import { useMessage } from '@/hooks/web/useMessage'
 import { useUserStore } from '@/store/modules/user'
+import StrategyPanel from './components/StrategyPanel.vue'
 import {
   createAccount,
   createCombo,
@@ -613,12 +535,13 @@ import {
   updateCombo,
   updateRecord,
   batchSubmitRecords,
-  getAccountPredict,
   getComboGroups,
   createRecord,
+  getAccountStrategyV3,
   type Account,
   type AccountSummary,
   type Combo,
+  type ComboGear,
   type ComboGroup,
   type Pet,
   type RangeProfitSummary,
@@ -627,15 +550,44 @@ import {
   type Summary,
   getRangeProfitSummary,
   getDailyProfits,
-  type PredictResponse
+  type AccountStrategy
 } from '@/api/hc'
 
 defineOptions({ name: 'HcWealth' })
 
 const message = useMessage()
 const userStore = useUserStore()
+const isDamon = computed(() => {
+  const user = userStore.getUser as any
+  const nickname = (user?.nickname || '').toString().trim().toLowerCase()
+  const username = (user?.username || user?.userName || '').toString().trim().toLowerCase()
+  return ['damon'].some((val) => {
+    const v = (val || '').toString().trim().toLowerCase()
+    return v && (v === nickname || v === username)
+  })
+})
 
 const skillCountOrder = [3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 1, 2, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+
+const DEFAULT_COMBO_GEAR: ComboGear = 'LOW'
+const normalizeGear = (gear?: string): ComboGear => {
+  const upper = (gear || '').toString().toUpperCase()
+  if (upper === 'MID' || upper === 'HIGH') return upper as ComboGear
+  return DEFAULT_COMBO_GEAR
+}
+const gearOptions: { label: string; value: ComboGear }[] = [
+  { label: '铺垫', value: 'LOW' },
+  { label: '小冲', value: 'MID' },
+  { label: '冲刺', value: 'HIGH' }
+]
+const gearLabel = (gear?: ComboGear) =>
+  gearOptions.find((item) => item.value === normalizeGear(gear))?.label || gearOptions[0].label
+const gearTagType = (gear?: ComboGear) => {
+  const val = normalizeGear(gear)
+  if (val === 'HIGH') return 'danger'
+  if (val === 'MID') return 'warning'
+  return 'info'
+}
 
 interface DraftItem {
   draftId: string
@@ -659,7 +611,6 @@ interface DraftItem {
 
 const accounts = ref<Account[]>([])
 const combos = ref<Combo[]>([])
-const loadedComboGroupId = ref<string | number>('all')
 const comboGroups = ref<ComboGroup[]>([])
 const pets = ref<Pet[]>([])
 const records = ref<RecordItem[]>([])
@@ -698,11 +649,10 @@ const dailyRangePicker = ref<[Date, Date]>([dailyRangeStart.value, dailyRangeEnd
 const currentAccountId = ref<number | null>(null)
 const selectedDate = ref<Date | null>(new Date())
 const nextComboSort = ref(1)
-const predictN = ref(4)
-const predictData = ref<PredictResponse | null>(null)
-const predictLoading = ref(false)
-const predictError = ref<Error | null>(null)
-let predictTimer: ReturnType<typeof setTimeout> | null = null
+const strategyData = ref<AccountStrategy | null>(null)
+const strategyVersion = ref<'v3'>('v3')
+const strategyLoading = ref(false)
+const strategyError = ref<Error | null>(null)
 const singleSubmittingId = ref<string | null>(null)
 
 const addAccountVisible = ref(false)
@@ -718,6 +668,7 @@ const editingCombo = ref<Combo | null>(null)
 const editComboForm = reactive({
   sort: 1,
   name: '',
+  gear: DEFAULT_COMBO_GEAR as ComboGear,
   mainPetId: 0,
   mainSkillCount: 0,
   mainPadCount: 0,
@@ -731,6 +682,7 @@ const editComboForm = reactive({
 const saveComboVisible = ref(false)
 const savingDraft = ref<DraftItem | null>(null)
 const saveComboName = ref('')
+const saveComboGear = ref<ComboGear>(DEFAULT_COMBO_GEAR)
 const saveComboGroupId = ref<number | null>(null)
 const savingCombo = ref(false)
 
@@ -763,6 +715,7 @@ const currentAccountName = computed(() => accounts.value.find((item) => item.acc
 
 const hasComboGroups = computed(() => comboGroups.value.length > 0)
 const selectedComboGroupTab = ref<string | number>('all')
+const selectedComboGearTab = ref<ComboGear | 'all'>('all')
 const comboGroupTabs = computed(() => {
   const tabs: { label: string; value: string | number }[] = [{ label: '全部', value: 'all' }]
   tabs.push({ label: '未分类', value: 0 })
@@ -773,13 +726,19 @@ const comboGroupTabs = computed(() => {
 })
 
 const filteredCombos = computed(() => {
-  if (!hasComboGroups.value) return combos.value
-  if (loadedComboGroupId.value === selectedComboGroupTab.value) return combos.value
-  if (selectedComboGroupTab.value === 'all') return combos.value
-  if (selectedComboGroupTab.value === 0) {
-    return combos.value.filter((item) => !item.groupId || item.groupId === 0)
+  let list = combos.value
+  if (hasComboGroups.value && selectedComboGroupTab.value !== 'all') {
+    if (selectedComboGroupTab.value === 0) {
+      list = list.filter((item) => !item.groupId || item.groupId === 0)
+    } else {
+      list = list.filter((item) => item.groupId === selectedComboGroupTab.value)
+    }
   }
-  return combos.value.filter((item) => item.groupId === selectedComboGroupTab.value)
+  if (selectedComboGearTab.value !== 'all') {
+    const gear = normalizeGear(selectedComboGearTab.value)
+    list = list.filter((item) => normalizeGear(item.gear) === gear)
+  }
+  return list
 })
 
 const formatDateLabel = (date: Date | string | null) => {
@@ -789,74 +748,6 @@ const formatDateLabel = (date: Date | string | null) => {
 
 const formatDateParam = (date: Date | null) => dayjs(date || new Date()).format('YYYY-MM-DD')
 const formatCurrency = (val: number) => Number(val || 0).toLocaleString()
-const formatProbability = (val?: number | null) => {
-  if (val === null || val === undefined) return '--'
-  const percent = Math.round(val * 1000) / 10
-  return `${percent.toFixed(1)}% (${val.toFixed(3)})`
-}
-const formatMetric = (val?: number | null, showProb = false) => {
-  if (val === null || val === undefined) return '--'
-  if (showProb) return formatProbability(val)
-  return val.toFixed(3)
-}
-
-const isPredictAllowed = computed(() => {
-  const nickname = (userStore.user?.nickname || '').toLowerCase()
-  const rawUser = userStore.user as any
-  const username = (rawUser?.username || rawUser?.userName || '').toLowerCase()
-  return nickname === 'damon' || username === 'damon'
-})
-
-const PREDICT_SAMPLE_LOW_THRESHOLD = 20
-const METRIC_SAMPLE_LOW_THRESHOLD = 10
-
-const predictDisplay = computed(() => {
-  const next1 = predictData.value?.next1 || {}
-  const nextN = predictData.value?.nextN || {}
-  const metric = predictData.value?.metric || {}
-  return {
-    next1: {
-      pMain: next1.pMain ?? 0.5,
-      pSub: next1.pSub ?? 0.5,
-      pBoom: next1.pBoom ?? 0.5,
-      pOther: next1.pOther ?? 0,
-      pWild: next1.pWild ?? 0
-    },
-    nextN: {
-      n: nextN.n ?? predictN.value,
-      pAtLeast1Main: nextN.pAtLeast1Main ?? 0.5,
-      pAtLeast1Boom: nextN.pAtLeast1Boom ?? 0.5
-    },
-    advice: predictData.value?.advice || '',
-    metric: {
-      recordCount: metric.recordCount ?? 0,
-      maeMain: metric.maeMain ?? null,
-      maeBoom: metric.maeBoom ?? null,
-      maeOther: metric.maeOther ?? null,
-      maeWild: metric.maeWild ?? null,
-      hitRateMain: metric.hitRateMain ?? null,
-      hitRateBoom: metric.hitRateBoom ?? null,
-      avgPMain: metric.avgPMain ?? null,
-      avgPBoom: metric.avgPBoom ?? null,
-      avgPOther: metric.avgPOther ?? null,
-      avgPWild: metric.avgPWild ?? null
-    }
-  }
-})
-
-const predictInitialLoading = computed(() => predictLoading.value && !predictData.value)
-
-const predictStatusText = computed(() => {
-  if (!predictData.value) return ''
-  if (predictData.value.meta?.sampleSize === 0) return '暂无记录，使用默认概率'
-  if (!predictData.value.meta) return '暂无记录或样本不足，使用默认/平滑概率（仅供参考）'
-  const sampleSize = predictData.value.meta?.sampleSize
-  if (typeof sampleSize === 'number' && sampleSize > 0 && sampleSize < PREDICT_SAMPLE_LOW_THRESHOLD) {
-    return '样本少，预测波动大'
-  }
-  const nVal = predictData.value.nextN?.n ?? predictN.value
-  return `基于该账号最近记录计算（N=${nVal}）`
-})
 
 const resultBadgeColor = (type: RecordItem['resultType']) => {
   if (type === 'MAIN') return 'badge-main'
@@ -936,6 +827,10 @@ const handleDailyRangeChange = async (val: [Date, Date] | null) => {
   await loadDailyProfits()
 }
 
+const handleStrategyDateChange = (val: Date | null) => {
+  selectedDate.value = val
+}
+
 const loadRecords = async () => {
   if (!currentAccountId.value) {
     records.value = []
@@ -960,39 +855,26 @@ const loadRecords = async () => {
   }
 }
 
-const normalizePredict = (data: any): PredictResponse => {
-  const next1 = data?.next1 || {}
-  const nextN = data?.nextN || {}
-  return {
-    next1: {
-      pMain: next1.pMain ?? next1.pmain ?? 0.5,
-      pSub: next1.pSub ?? next1.psub ?? 0.5,
-      pBoom: next1.pBoom ?? next1.pboom ?? 0.5,
-      pOther: next1.pOther ?? next1.pother ?? 0,
-      pWild: next1.pWild ?? next1.pwild ?? 0
-    },
-    nextN: {
-      n: nextN.n ?? predictN.value,
-      pAtLeast1Main: nextN.pAtLeast1Main ?? nextN.patLeast1Main ?? 0.5,
-      pAtLeast1Boom: nextN.pAtLeast1Boom ?? nextN.patLeast1Boom ?? 0.5
-    },
-    advice: data?.advice || '',
-    metric: data?.metric,
-    meta: data?.meta
+const fetchStrategy = async () => {
+  if (!currentAccountId.value) {
+    strategyData.value = null
+    return
   }
-}
-
-const fetchPredict = async () => {
-  if (!currentAccountId.value || !isPredictAllowed.value) return
-  predictLoading.value = true
-  predictError.value = null
+  if (!isDamon.value) {
+    strategyData.value = null
+    return
+  }
+  strategyLoading.value = true
+  strategyError.value = null
   try {
-    const resp = await getAccountPredict(currentAccountId.value, { n: predictN.value })
-    predictData.value = normalizePredict(resp)
+    strategyData.value = await getAccountStrategyV3(currentAccountId.value, {
+      date: formatDateParam(selectedDate.value)
+    })
   } catch (err: any) {
-    predictError.value = err as Error
+    strategyError.value = err as Error
+    strategyData.value = null
   } finally {
-    predictLoading.value = false
+    strategyLoading.value = false
   }
 }
 
@@ -1019,15 +901,23 @@ const resolveComboGroupId = (tabValue: string | number) => {
   return id
 }
 
-const loadCombos = async (tabValue?: string | number) => {
-  const groupId = resolveComboGroupId(tabValue ?? selectedComboGroupTab.value)
-  const params: { limit: number; offset: number; groupId?: number } = { limit: 50, offset: 0 }
+const loadCombos = async (tabValue?: string | number, gearValue?: ComboGear | 'all') => {
+  const groupTab = tabValue ?? selectedComboGroupTab.value
+  const gearTab = gearValue ?? selectedComboGearTab.value
+  const groupId = resolveComboGroupId(groupTab)
+  const params: { limit: number; offset: number; groupId?: number; gear?: ComboGear } = { limit: 50, offset: 0 }
   if (groupId !== undefined) {
     params.groupId = groupId
   }
+  if (gearTab !== 'all') {
+    params.gear = normalizeGear(gearTab)
+  }
   const comboResp = await getCombos(params)
-  combos.value = comboResp?.items || []
-  loadedComboGroupId.value = groupId === undefined ? 'all' : groupId
+  const list = comboResp?.items || []
+  combos.value = list.map((item) => ({
+    ...item,
+    gear: normalizeGear(item.gear)
+  }))
 }
 
 const loadComboGroups = async () => {
@@ -1058,27 +948,18 @@ onMounted(async () => {
 })
 
 watch([currentAccountId, selectedDate], async () => {
-  predictData.value = null
-  if (predictTimer) {
-    clearTimeout(predictTimer)
-    predictTimer = null
-  }
-  await Promise.all([reloadByDate(), fetchPredict()])
+  strategyData.value = null
+  await Promise.all([reloadByDate(), fetchStrategy()])
 })
 
-watch(
-  isPredictAllowed,
-  (val) => {
-    if (!val) {
-      predictData.value = null
-      return
-    }
-    if (currentAccountId.value) {
-      fetchPredict()
-    }
-  },
-  { immediate: true }
-)
+watch(isDamon, async (val) => {
+  if (val && currentAccountId.value) {
+    await fetchStrategy()
+  } else {
+    strategyData.value = null
+  }
+})
+
 watch(
   draftItems,
   (list) => {
@@ -1089,16 +970,12 @@ watch(
 )
 
 watch(selectedComboGroupTab, async (val) => {
-  await loadCombos(val)
+  selectedComboGearTab.value = 'all'
+  await loadCombos(val, 'all')
 })
 
-watch(predictN, () => {
-  if (predictTimer) {
-    clearTimeout(predictTimer)
-  }
-  predictTimer = setTimeout(() => {
-    fetchPredict()
-  }, 300)
+watch(selectedComboGearTab, async (val) => {
+  await loadCombos(selectedComboGroupTab.value, val)
 })
 
 const handleCreateAccount = async () => {
@@ -1224,6 +1101,7 @@ const handleResultTypeChange = (draftId: string, value: string) => {
 const openSaveCombo = (draft: DraftItem) => {
   savingDraft.value = draft
   saveComboName.value = `${draft.mainPetName}${draft.mainSkillCount}+${draft.subPetName}${draft.subSkillCount}`
+  saveComboGear.value = DEFAULT_COMBO_GEAR
   saveComboGroupId.value = null
   saveComboVisible.value = true
 }
@@ -1246,6 +1124,7 @@ const handleConfirmSaveCombo = async () => {
     const newCombo = await createCombo({
       name: saveComboName.value.trim(),
       sort: combos.value.length + 1,
+      gear: normalizeGear(saveComboGear.value),
       mainPetId: savingDraft.value.mainPetId || 0,
       mainPetName: savingDraft.value.mainPetName,
       mainSkillCount: savingDraft.value.mainSkillCount,
@@ -1322,7 +1201,7 @@ const handleBatchSubmit = async (keepCombos: boolean) => {
     await loadRecords()
     await loadAccountSummary()
     await loadRangeSummary()
-    await fetchPredict()
+    await fetchStrategy()
     if (dailyDialogVisible.value) {
       await loadDailyProfits()
     }
@@ -1366,7 +1245,6 @@ const handleSubmitSingle = async (draft: DraftItem) => {
   try {
     const payload = {
       date: formatDateParam(selectedDate.value),
-      n: predictN.value,
       accountId: currentAccountId.value,
       comboId: draft.comboId,
       comboSort: draft.comboSort,
@@ -1383,14 +1261,10 @@ const handleSubmitSingle = async (draft: DraftItem) => {
       isWild: draft.resultType === 'OTHER' ? false : draft.isWild,
       value: draft.value
     }
-    const resp = await createRecord(currentAccountId.value, payload as any)
+    await createRecord(currentAccountId.value, payload as any)
     draftItems.value = draftItems.value.filter((item) => item.draftId !== draft.draftId)
     await reloadByDate()
-    if (resp?.predict) {
-      predictData.value = normalizePredict(resp.predict)
-    } else {
-      await fetchPredict()
-    }
+    await fetchStrategy()
     message.success('记录已保存')
   } finally {
     singleSubmittingId.value = null
@@ -1401,6 +1275,7 @@ const openEditCombo = (combo: Combo) => {
   editingCombo.value = combo
   editComboForm.sort = combo.sort
   editComboForm.name = combo.name
+  editComboForm.gear = normalizeGear(combo.gear)
   editComboForm.mainPetId = combo.mainPetId
   editComboForm.mainSkillCount = combo.mainSkillCount
   editComboForm.mainPadCount = combo.mainPadCount ?? 0
@@ -1419,6 +1294,7 @@ const handleConfirmEditCombo = async () => {
   await updateCombo(editingCombo.value.comboId, {
     sort: editComboForm.sort,
     name: editComboForm.name,
+    gear: normalizeGear(editComboForm.gear),
     mainPetId: editComboForm.mainPetId,
     mainPetName: mainPet?.name || '',
     mainSkillCount: editComboForm.mainSkillCount,
@@ -1494,7 +1370,7 @@ const handleSaveEditRecord = async () => {
     value: editRecordForm.value
   })
   await reloadByDate()
-  await fetchPredict()
+  await fetchStrategy()
   editRecordVisible.value = false
   message.success('记录已更新')
 }
@@ -1638,6 +1514,11 @@ const handleSaveEditRecord = async () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+.hc-combo-tags {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 .hc-combo-card__body {
   margin-top: 6px;
@@ -1902,165 +1783,5 @@ const handleSaveEditRecord = async () => {
 .hc-dialog-line {
   margin-bottom: 12px;
   color: var(--el-text-color-secondary);
-}
-.hc-predict-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.hc-predict-card {
-  border: 1px solid var(--el-border-color);
-  border-radius: 10px;
-  padding: 12px;
-  background: #fff;
-}
-.hc-predict-alert {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid #fecdd3;
-  background: #fef2f2;
-  color: #b91c1c;
-  font-size: 13px;
-  margin-bottom: 10px;
-}
-.hc-predict-body {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.hc-predict-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 12px;
-}
-.hc-predict-block {
-  border: 1px dashed var(--el-border-color);
-  border-radius: 10px;
-  padding: 10px 12px;
-  background: #f9fafb;
-}
-.hc-predict-block__title {
-  font-weight: 600;
-  margin-bottom: 10px;
-}
-.hc-predict-metrics {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.hc-predict-metric {
-  flex: 1;
-  min-width: 160px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--el-border-color);
-  background: #fff;
-}
-.hc-predict-metric.is-boom {
-  border-color: #fdba74;
-  background: #fff7ed;
-}
-.hc-predict-metric.is-boom .hc-predict-value {
-  color: #c2410c;
-}
-.hc-predict-metric.is-wild {
-  border-color: #bfdbfe;
-  background: #eff6ff;
-}
-.hc-predict-metric.is-wild .hc-predict-value {
-  color: #1d4ed8;
-}
-.hc-predict-metric.is-other {
-  border-color: #fecdd3;
-  background: #fff1f2;
-}
-.hc-predict-metric.is-other .hc-predict-value {
-  color: #be123c;
-}
-.hc-predict-value {
-  font-size: 20px;
-  font-weight: 700;
-}
-.hc-predict-label {
-  color: var(--el-text-color-secondary);
-  font-size: 12px;
-  margin-top: 4px;
-}
-.hc-predict-metric {
-  border: 1px dashed var(--el-border-color);
-  border-radius: 10px;
-  padding: 10px 12px;
-  background: #f9fafb;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.hc-predict-metric__head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.hc-predict-metric__meta {
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.hc-predict-metric__warn {
-  color: #c2410c;
-}
-.hc-predict-metric__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 8px;
-}
-.hc-predict-metric__item {
-  padding: 8px 10px;
-  border: 1px solid var(--el-border-color);
-  border-radius: 8px;
-  background: #fff;
-}
-.hc-predict-metric__label {
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
-}
-.hc-predict-metric__value {
-  font-size: 16px;
-  font-weight: 700;
-}
-.hc-predict-advice {
-  border: 1px dashed var(--el-border-color);
-  border-radius: 10px;
-  padding: 10px 12px;
-  background: #f8fafc;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.hc-predict-advice__label {
-  font-weight: 600;
-  color: var(--el-text-color-regular);
-}
-.hc-predict-advice__value {
-  font-size: 16px;
-  font-weight: 700;
-}
-.hc-predict-advice__hint {
-  color: var(--el-text-color-secondary);
-  font-size: 12px;
-}
-.hc-predict-tip {
-  color: var(--el-text-color-secondary);
-  font-size: 12px;
-}
-.hc-predict-skeleton {
-  margin-top: 4px;
 }
 </style>

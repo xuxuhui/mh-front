@@ -63,6 +63,9 @@
           />
         </el-form-item>
       </el-col>
+      <el-col :span="24" class="px-10px">
+        <XButton :title="t('login.register')" class="w-full" @click="setLoginState(LoginStateEnum.REGISTER)" />
+      </el-col>
       <Verify
         v-if="loginData.captchaEnable === 'true'"
         ref="verify"
